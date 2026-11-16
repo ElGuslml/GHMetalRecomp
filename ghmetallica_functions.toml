@@ -322,3 +322,17 @@ return_on_true = true
 address = 0x823CD920   # clrlwi r11,r3,24 (then beq 0x823CD8FC: return 0)
 name = "GHMetallicaPlayMovieHook"
 registers = ["r1", "r3"]
+
+# D3D's fence stamps in the header of the vertex or index buffer SetStreamSource or SetIndices unbinds, written through
+# the view of physical memory the page watches do not protect (src/fence_stamps.cpp, GH Warriors of Rock's ported: the
+# same two functions); true skips the game's store.
+[[midasm_hook]]
+address = 0x821C4A38   # stw r11,8(r28) (sub_821C49A8, SetStreamSource), then b 0x821C4A90
+name = "GHMetallicaStreamFenceHook"
+registers = ["r11", "r28"]
+jump_address_on_true = 0x821C4A90
+[[midasm_hook]]
+address = 0x821C4B7C   # stw r11,8(r30) (sub_821C4B50, SetIndices), then b 0x821C4BD4
+name = "GHMetallicaIndicesFenceHook"
+registers = ["r11", "r30"]
+jump_address_on_true = 0x821C4BD4

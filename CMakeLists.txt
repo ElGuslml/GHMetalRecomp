@@ -75,6 +75,7 @@ set(GHMETALLICA_SOURCES
     src/debug_menu.cpp
     src/intro.cpp
     src/fmod_mix.cpp
+    src/fence_stamps.cpp
     src/players.cpp
     src/screen_fx.cpp
     src/quit_prompt.cpp
