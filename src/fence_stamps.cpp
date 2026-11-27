@@ -1,8 +1,9 @@
 // GH Metallica: the D3D fence stamps written where the page watches do not see them (GH Warriors of Rock's
 // src/fence_stamps.cpp, ported).
 //
-// When SetStreamSource (sub_821C49A8) or SetIndices (sub_821C4B50) unbinds a vertex or index buffer, D3D writes the
-// device's current fence (+10908) into the buffer's header (resource + 8), to know later when the GPU is done with it.
+// When SetStreamSource (sub_821C49A8) or SetIndices (sub_821C4B50) unbinds a vertex or index buffer (or SetTexture,
+// sub_821BFA10, a texture), D3D writes the device's current fence (+10908) into the buffer's header (resource + 8), to
+// know later when the GPU is done with it.
 // The game keeps those headers in physical memory, next to vertex data and inside textures' packed mip tails, and the
 // renderers watch physical memory for the game's writes: each stamp on a watched page faults (on the game's render
 // thread) and invalidates the page, which is then uploaded, protected or hashed again; a page stamped every frame is
@@ -26,9 +27,9 @@
 #include <cstdint>
 
 REXCVAR_DEFINE_BOOL(ghmetallica_fence_stamps_unwatched, true, "GHMetallica",
-                    "The fence D3D writes into a vertex or index buffer's header when SetStreamSource or SetIndices "
-                    "unbinds it is written where the renderers' page watches do not see it: no fault, and the page "
-                    "is not uploaded or compared again for it. false = the game's own store");
+                    "The fence D3D writes into a vertex or index buffer's or a texture's header when SetStreamSource, "
+                    "SetIndices or SetTexture unbinds it is written where the renderers' page watches do not see it: no "
+                    "fault, and the page is not uploaded or compared again for it. false = the game's own store");
 
 namespace {
 
@@ -61,3 +62,9 @@ bool GHMetallicaStreamFenceHook(PPCRegister& r11, PPCRegister& r28) { return Sto
 
 // stw r11,8(r30) at 0x821C4B7C (SetIndices: the previous index buffer).
 bool GHMetallicaIndicesFenceHook(PPCRegister& r11, PPCRegister& r30) { return StoreUnwatched(r30.u32 + 8, r11.u32); }
+
+// stw r11,8(r28) at 0x821BFB2C (SetTexture, sub_821BFA10: the sampler's previous texture; GH Warriors of Rock's
+// 0x822D862C and GH5's 0x82314614 instruction for instruction, its performance plan's Phase 3; local_docs/56). The
+// texture's header shares its page with texture data and the packed mip tails' free space, so the stamp faulted on a
+// watched texture page and invalidated it (GH Warriors of Rock: texture loads 0.5-1 a frame to none).
+bool GHMetallicaTextureFenceHook(PPCRegister& r11, PPCRegister& r28) { return StoreUnwatched(r28.u32 + 8, r11.u32); }

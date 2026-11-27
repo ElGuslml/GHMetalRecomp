@@ -150,3 +150,12 @@ cores at 60 FPS.
 Set `ghmetallica_wait_sleep_us = 0` in `ghmetallica.toml`, or start the game with `--ghmetallica_wait_sleep_us=0`:
 the threads wait as on the console again. `ghmetallica_wait_smart = false` keeps the slices but not the smarter waits
 above.
+
+## The inline Interlocked operations (2026-11-27)
+
+The XDK's inline Interlocked operations (62 sites in 41 functions) disable one core's interrupts around their reserved
+load and store. The code generator turned each into the SDK's process-wide lock by default, which GH Warriors of Rock
+measured at 10.7 % of a core at 60 FPS and 21.7 % at 120 on four cores. `skip_msr = true`
+(`ghmetallica_functions.toml`) leaves each one the host's atomic operation alone, the console's meaning: the pair never
+excluded other cores. recomp-tools' `tools/codegen/msr_sites.py` checks every site after each codegen (clean here; it
+took `mftb`'s time base field for a register read, fixed there). Not measured in this game yet.

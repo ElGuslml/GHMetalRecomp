@@ -23,4 +23,11 @@ and 160 FPS (NativeXRenderer, its record thread on, the same song before and aft
 memory copied 3.7 -> 2.3 MB a frame, the renderer's thread 1.39 -> 1.02 ms a frame (2.73 -> 1.98 us a draw); 160 FPS
 either way.
 
+**SetTexture's fence (2026-11-27, GH Warriors of Rock's performance plan, Phase 3; local_docs/56).** SetTexture
+(`sub_821BFA10`) writes the same fence into the sampler's previous texture's header at `0x821BFB2C`: its page holds
+texture data and packed mip tails, so the stamp faulted on a watched texture page. It goes through the physical view as
+the other two (`GHMetallicaTextureFenceHook`, `hooks/draw_stamps.toml`); in GH Warriors of Rock the texture loads went
+from 0.5-1 a frame to none. Not measured here yet. GH Warriors of Rock's other store of that phase (a render object's
+frame) has no counterpart in this engine.
+
 **Turning it off.** `ghmetallica_fence_stamps_unwatched = false` in `ghmetallica.toml`: the game's own stores.

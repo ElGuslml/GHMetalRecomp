@@ -1,0 +1,8 @@
+# Stamps the page watches do not see (src/fence_stamps.cpp, ghmetallica_fence_stamps_unwatched, on): SetTexture's fence
+# in the sampler's previous texture's header, written through the physical view (GH Warriors of Rock's
+# hooks/draw_stamps.toml; its render object's frame store has no counterpart in this engine, local_docs/56).
+[[midasm_hook]]
+address = 0x821BFB2C   # stw r11,8(r28) (sub_821BFA10, SetTexture: the sampler's previous texture), then b 0x821BFB84
+name = "GHMetallicaTextureFenceHook"
+registers = ["r11", "r28"]
+jump_address_on_true = 0x821BFB84

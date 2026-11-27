@@ -24,6 +24,17 @@ cr_as_local = true
 ctr_as_local = true
 xer_as_local = true
 reserved_as_local = true
+# The XDK's inline Interlocked operations disable one core's interrupts around their lwarx / stwcx. (mfmsr rX,
+# mtmsrd r13, ..., mtmsrd rX). By default the codegen turns the pair into the SDK's process-wide recursive mutex
+# (GH Warriors of Rock measured it at 10.7 % of a core at 60 FPS and 21.7 % at 120 on four cores). skip_msr emits
+# nothing for them, so each site is the host's atomic operation alone. That is the console's meaning: the pair stopped
+# interrupts on one core, never the other cores, so the game's code never had these operations excluded from each
+# other, only each made atomic. recomp-tools' tools/codegen/msr_sites.py checks it by address after every codegen
+# (local_docs/56).
+skip_msr = true
+
+# A feature's or a fix's hooks in a file of their own (GH Warriors of Rock's layout).
+includes = ["hooks/draw_stamps.toml"]
 
 [functions]
 # The functions that call setjmp keep their registers in the context (share_registers): the host longjmp returns
