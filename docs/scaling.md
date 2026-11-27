@@ -2,6 +2,13 @@
 
 **Status: added (2026-11-03), off by default (the bilinear stretch, as before). NativeXRenderer only.**
 
+**2026-11-27 (GH Warriors of Rock's rows, local_docs/56):** resolutions below the game's 720 lines (540, 480, 360;
+FSR 1's and NIS's Quality below 720 too) and "Lower resolution for": the 3D scene only (the stage and the band, enlarged
+at the profile's upscale point; the highway and the HUD at the screen's resolution; NativeXRenderer D174) or the whole
+image (D175). Settings > Graphics also gains Ambient occlusion (NativeXRenderer's XeGTAO, D178, at half resolution,
+D184; its radius 0.5 in the profile) and Texture detail (D179). FSR 3.1 and DLSS stay out of the launcher
+(`kOffersTemporalUpscalers = false`). Not seen on screen yet.
+
 ## Symptom
 
 With an internal resolution below the screen's (the launcher's Settings > Video > Internal resolution, for a slower

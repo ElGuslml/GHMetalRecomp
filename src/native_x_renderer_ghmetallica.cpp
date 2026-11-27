@@ -160,6 +160,11 @@ const native_x_renderer::Profile& NativeXRendererProfile() {
     // separable 16-tap blurs (sub_824305xx / sub_824309xx, offsets and weights in c64-c95 for 320x180 texels). At the
     // render scale those offsets skipped host texels: the bloom showed a lattice. They stay at 1x, as on the console.
     p.unscaled_screen_fractions = true;
+    // The ambient occlusion's reach (native_x_renderer_ao, library D178; off unless the launcher's Graphics row turns it
+    // on) in the game's world units. The cameras' far plane is 500 (the script CameraCuts_StartCallback's far_clip), GH Warriors of
+    // Rock's 400 in meters: the same engine's units, so its 0.5 (the folds, corners and ledges shaded, not whole walls).
+    // This game has no ambient occlusion of its own to turn off.
+    p.ao_radius = 0.5f;
     // The pipeline list (D129): every shader the game has is in MaterialLibrary.bin.xen (1,788 pixel and 2,057 vertex
     // shader containers), which the engine's start (sub_822E4460 -> sub_82454280) loads once; each material's passes
     // make their shader objects from it (sub_824546C0 vertex, sub_824547F8 pixel), the only shader objects the game

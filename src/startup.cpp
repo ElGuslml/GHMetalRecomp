@@ -116,6 +116,21 @@ audio_wasapi_exclusive_queue = 2
 # three frames). "immediate" and false = V-Sync off (tearing, or a G-Sync / FreeSync display following the game).
 native_x_renderer_present_mode = "vsync"
 vblank_follows_display = true
+# V-Sync in a window that does not cover its display (NativeXRenderer D182; GH Warriors of Rock's local_docs/74):
+# MAILBOX there, the compositor or a display plane showing one whole picture a refresh. Measured there at 160 FPS in a
+# 1280x720 window: every frame shown, 2.6-3.1 ms from present to display; a composed window (an animated desktop
+# behind it) with FIFO held frames a refresh longer. Borderless and full screen keep FIFO. "vsync" = FIFO in a window
+# too, as before.
+native_x_renderer_window_present_mode = "mailbox"
+# NativeXRenderer's ambient occlusion (GH Metallica Launcher's Graphics row, off by default) is computed at half the 3D
+# view's width and height and enlarged onto it by depth (D184): in GH Warriors of Rock at 3440x1440, Ultra 1.36 ->
+# 0.41 ms of the GPU a frame. "full" = at the view's resolution.
+native_x_renderer_ao_resolution = "half"
+# Images that replace the game's textures (NativeXRenderer's D176): a folder next to the executable, each image named
+# by the texture's hash (16 hexadecimal digits, then anything; .png, .jpg or .jpeg; subfolders too).
+# native_x_renderer_texture_log = true logs every texture's hash as it loads; native_x_renderer_texture_dump = true
+# writes them as DDS files. Without the folder nothing is read.
+native_x_renderer_texture_replacements = "textures"
 # Where the vertical blank runs on the SDK's timer (a G-Sync / FreeSync display, V-Sync off): its ticks within a few
 # microseconds of their time (700 us of spinning each; without, up to half a millisecond late), as the display shows
 # each frame when it comes.

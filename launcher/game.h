@@ -94,10 +94,24 @@ inline constexpr bool kNativeXRendererDefault = true;
 // The upscaling row's AMD FSR 3.1 and NVIDIA DLSS (NativeXRenderer's D47-D49, D116: the main 3D view rebuilt from
 // several frames). This game marks no views: NativeXRenderer finds the view from its draws, up to the profile's upscale
 // point (D118-D121, src/native_x_renderer_ghmetallica.cpp); the note highway and the HUD are drawn after it.
-// Hidden for 0.3.0 (Gustavo, 2026-11-04): the stage ghosts at the camera's cuts (no reset there yet). The upscaling row
-// offers AMD FSR 1 and NVIDIA NIS; the options file still turns FSR 3.1 or DLSS on for tests by hand, until the launcher
-// saves (it writes SMAA then).
-inline constexpr bool kHasDlaa = false;
+// The views are found (kHasDlaa), so the rows that need them work: the 3D scene drawn below the screen's resolution,
+// ambient occlusion and texture detail. FSR 3.1 and DLSS themselves are not offered (kOffersTemporalUpscalers, launcher
+// 3.x; Gustavo for 0.3.0, 2026-11-04: the stage ghosts at the camera's cuts, no reset there yet): the upscaling row
+// offers AMD FSR 1 and NVIDIA NIS, and FSR 3.1 or DLSS set by hand in the options file stays as it is.
+inline constexpr bool kHasDlaa = true;
+inline constexpr bool kOffersTemporalUpscalers = false;
+// Resolutions below the game's 720 lines (RecompLauncher 3.27, NativeXRenderer's D174 and D175), for weaker graphics
+// cards: the internal resolution also offers 540, 480 and 360 lines, FSR 1's and NIS's Quality goes below 720 too, and
+// "Lower resolution for" chooses the 3D scene only (the stage and the band, enlarged at the profile's upscale point
+// before the screen effects; the note highway and the HUD at the screen's resolution) or the whole image.
+inline constexpr bool kLowResolutions = true;
+// Settings > Graphics' Ambient occlusion and Texture detail rows (RecompLauncher 3.31; NativeXRenderer's
+// native_x_renderer_ao and native_x_renderer_texture_lod_bias, found from the game's views at its upscale point): XeGTAO
+// on the stage, the band and the crowd (this game has no ambient occlusion of its own), its radius from the profile
+// (src/native_x_renderer_ghmetallica.cpp); the 3D view's textures half a mip level or a whole one sharper. The note
+// highway and the HUD, drawn after the upscale point, are left as they are.
+inline constexpr bool kAmbientOcclusion = kHasNativeXRenderer && true;
+inline constexpr bool kTextureDetail = kHasNativeXRenderer && true;
 
 // The Graphics page's shadow quality row: NativeXRenderer draws the game's shadow maps at a scale of their own
 // (native_x_renderer_shadow_scale, its D92): at least twice or four times the game's resolution. Only where it
@@ -111,7 +125,23 @@ inline constexpr bool kShadowQuality = kHasNativeXRenderer && false;
 // vblank's rate (src/options.cpp), which the game follows at its own speed.
 inline constexpr const char* kFrameRateCvar = GAME_FRAME_RATE_CVAR;
 inline constexpr bool kFrameRateIsBool = false;
-inline constexpr std::array<FrameRate, 6> kFrameRates{{{60, 60}, {120, 120}, {144, 144}, {160, 160}, {165, 165}, {240, 240}}};
+// Between 60 and 120 (GH Warriors of Rock's performance plan, Phase 2): 72, 75, 90 and 100, for a PC that cannot hold
+// 120 and a monitor they fit. Above 240 (RecompLauncher 3.31, V-Sync off; with V-Sync on a rate above the display's
+// runs at the display's, src/options.cpp): 300, 360, 480 and Unlimited (1000 Hz, the SDK's ceiling), experimental.
+inline constexpr std::array<FrameRate, 14> kFrameRates{{{60, 60},
+                                                        {72, 72},
+                                                        {75, 75},
+                                                        {90, 90},
+                                                        {100, 100},
+                                                        {120, 120},
+                                                        {144, 144},
+                                                        {160, 160},
+                                                        {165, 165},
+                                                        {240, 240},
+                                                        {300, 300},
+                                                        {360, 360},
+                                                        {480, 480},
+                                                        {1000, 0}}};
 inline constexpr int kFrameRateDefault = 60;
 
 // The Xenos path's MSAA turned off (src/msaa.cpp): the Graphics page's antialiasing row with Xenos, the game's own
@@ -137,21 +167,97 @@ inline constexpr std::array<Language, 5> kLanguages{{
 }};
 
 // Switches of the game's own (src/), each a boolean cvar with a row in the Settings tab (game_types.h's Toggle); their
-// titles, hints and help are game.cpp's (GameTexts::toggles and toggle_help, in this order).
-// The screen effects (src/screen_fx.cpp, docs/screen-effects.md), all on as on the console: the grain only with the
-// color correction (without that pass the grain is far stronger, Gustavo's rule). Then two in Settings > Game, off as
-// on the console: the boot's videos skipped (src/intro.cpp, docs/intro.md) and the game's debug menu
-// (src/debug_menu.cpp, docs/debug-menu.md).
-inline constexpr std::array<Toggle, 8> kToggles{{
+// titles, hints and help are game.cpp's (GameTexts::toggles and toggle_help, in this order). Their places are launcher
+// 3.28's and the Mods tab's (3.30-3.38), as GH Warriors of Rock's:
+// - Effects: the screen effects (src/screen_fx.cpp, docs/screen-effects.md), all on as on the console: the grain only
+//   with the color correction (without that pass the grain is far stronger, Gustavo's rule).
+// - Game > Starting the game: the boot's videos skipped (src/intro.cpp, docs/intro.md), off as on the console.
+// - Mods > Tools: the game's debug menu (src/debug_menu.cpp, docs/debug-menu.md), before the launcher's Debug keys.
+// - Mods > Sound: the whammy bar's bend of a held sustain and the track lowered on a miss, on as on the console
+//   (src/mods.cpp; the miss's volume under it, kChoices).
+// - Mods > Highway: the notes at the console's speed whatever the perspective (under the perspective's row, locked at
+//   100 %); Note effects, the flames and sparks on the strike line, each on as on the console (src/note_effects.cpp).
+// - Mods > Gameplay: the infinite front-end, off as on the console (src/gameplay.cpp).
+inline constexpr std::array<Toggle, 16> kToggles{{
     {"ghmetallica_fx_bloom", true, ToggleGroup::kScreenEffects},
     {"ghmetallica_fx_depth_of_field", true, ToggleGroup::kScreenEffects},
     {"ghmetallica_fx_color", true, ToggleGroup::kScreenEffects},
     {"ghmetallica_fx_grain", true, ToggleGroup::kScreenEffects, "ghmetallica_fx_color"},
     {"ghmetallica_fx_vignette", true, ToggleGroup::kScreenEffects},
     {"ghmetallica_fx_ink", true, ToggleGroup::kScreenEffects},
-    {"ghmetallica_skip_intro", false},
-    {"ghmetallica_debug_menu", false},
+    {"ghmetallica_skip_intro", false, ToggleGroup::kStart},
+    {"ghmetallica_debug_menu", false, ToggleGroup::kModsTools},
+    {"ghmetallica_whammy_sound", true, ToggleGroup::kModsSound},
+    {"ghmetallica_miss_lower", true, ToggleGroup::kModsSound},
+    {"ghmetallica_highway_keep_speed", false, ToggleGroup::kModsHighway, "ghmetallica_highway_perspective"},
+    {"ghmetallica_fx_hit_burst", true, ToggleGroup::kModsNoteEffects},
+    {"ghmetallica_fx_star_power_burst", true, ToggleGroup::kModsNoteEffects},
+    {"ghmetallica_fx_sustain", true, ToggleGroup::kModsNoteEffects},
+    {"ghmetallica_fx_open_note", true, ToggleGroup::kModsNoteEffects},
+    {"ghmetallica_infinite_front_end", false, ToggleGroup::kModsGameplay},
 }};
+
+// Rows of the game's own with several values (game_types.h's Choice, launcher 3.29): Mods > Highway, the note
+// highway's size with one player (80-120 % by 5), its length in time (the console's highway continued in its own
+// perspective, the notes seen earlier at the same speed: 100, 125, 150, 170 %), its perspective (25-150 % of the
+// console's compression by 25) and its look (the original or the community's black highway; its opacity), each a change
+// of the game's script data when it starts (src/mods.cpp, docs/mods.md). Mods > Sound: how much of the player's
+// instrument track stays on a miss (0 = muted as on the console). Mods > Gameplay: Clone Hero's sustain drop leniency,
+// 0 (as on the console) to 200 ms by 5 (src/gameplay.cpp). Their titles, hints, help and values' names are game.cpp's
+// (GameTexts::choices, choice_help, choice_values).
+inline constexpr const char* kHighwayScales[] = {"80", "85", "90", "95", "100", "105", "110", "115", "120"};
+inline constexpr const char* kHighwayLengths[] = {"100", "125", "150", "170"};
+inline constexpr const char* kHighwayPerspectives[] = {"25", "50", "75", "100", "125", "150"};
+inline constexpr const char* kHighwayStyles[] = {"original", "dark"};
+inline constexpr const char* kHighwayOpacities[] = {"100", "90", "80", "70", "60", "50", "40", "30"};
+inline constexpr const char* kMissVolumes[] = {"0", "10", "20", "30", "40", "50", "60", "70", "80", "90", "100"};
+inline constexpr const char* kSustainLeniencies[] = {
+    "0",   "5",   "10",  "15",  "20",  "25",  "30",  "35",  "40",  "45",  "50",  "55",  "60",  "65",
+    "70",  "75",  "80",  "85",  "90",  "95",  "100", "105", "110", "115", "120", "125", "130", "135",
+    "140", "145", "150", "155", "160", "165", "170", "175", "180", "185", "190", "195", "200"};
+inline constexpr std::array<Choice, 7> kChoices{{
+    {"ghmetallica_highway_scale", kHighwayScales, "100", ToggleGroup::kModsHighway, " %"},
+    {"ghmetallica_highway_length", kHighwayLengths, "100", ToggleGroup::kModsHighway, " %"},
+    {"ghmetallica_highway_perspective", kHighwayPerspectives, "100", ToggleGroup::kModsHighway, " %"},
+    {"ghmetallica_highway_style", kHighwayStyles, "original", ToggleGroup::kModsHighwayLook, "", true},
+    {"ghmetallica_highway_opacity", kHighwayOpacities, "100", ToggleGroup::kModsHighwayLook, " %"},
+    {"ghmetallica_miss_volume", kMissVolumes, "0", ToggleGroup::kModsSound, " %", false, "ghmetallica_miss_lower"},
+    {"ghmetallica_sustain_leniency_ms", kSustainLeniencies, "0", ToggleGroup::kModsGameplay, " ms"},
+}};
+
+// The Mods tab's Highway preview (launcher 3.30), without the player's pictures (launcher 3.39: the gallery's cvars
+// null; Gustavo, 2026-11-27): the installed game's own textures, animated with the shape and look rows above. The gems'
+// parts are in data/compressed/ZONES/z_in_game.pak.xen's pak\highway\basic_gems\basic_gems.tex (GH Warriors of Rock's
+// dictionary key), the string in the same pak's z_in_game.tex, and the highway, one per character, in its own pak:
+// data/compressed/PAK/highway_<name>.pak.xen; the preview shows the skull logo's (skulllogo_1_highway.tex). This game's
+// notes are a cup (NB_Cup1: its glow tinted by the lane, its chrome ring) with a chrome cap inside (nb_cap1_base_01,
+// drawn at 0.6 of the gem); the strike line's rings are GH Warriors of Rock's button_grey_Collar01.
+inline constexpr bool kHighwayPreview = true;
+inline constexpr HighwayGallery kHighwayGallery{
+    nullptr, nullptr, nullptr, nullptr, nullptr, nullptr, nullptr,
+    "ghmetallica_highway_scale", "ghmetallica_highway_length", "ghmetallica_highway_perspective",
+    "ghmetallica_highway_opacity", "ghmetallica_highway_style", "dark", "ghmetallica_highway_keep_speed",
+};
+inline constexpr HighwayAssets kHighwayAssets{
+    L"data/compressed/ZONES/z_in_game.pak.xen",
+    0xF3FB8221,  // pak\highway\basic_gems\basic_gems.tex
+    0xABD315A3,  // skulllogo_1_highway's texture (in highway_pak)
+    0x7F2DACD6,  // sidebar01
+    0x2ED9AC77,  // the string (in z_in_game.tex)
+    0x12871CA5,  // FretBar_Med01_DNC
+    0x452CB6D1,  // button_grey_Collar01 (the strike line's rings)
+    0x7BA886B7,  // NB_Cup1_Ring_01 (the cup's chrome ring)
+    0xF09A29E8,  // NB_Cup1_Base_GLOW_02 (the cup, tinted by the lane)
+    0x173D5AFF,  // nb_cap1_base_01 (the chrome cap)
+    0xF03CA939,  // WhammyBAR_Grey_Cthru (a sustain)
+    // guitar_tweaks.qb's highway_guitar1 (src/mods.cpp): GH Warriors of Rock's.
+    655.0f, 350.0f, 160.0f, 512.0f, 1.00108, 1.00125, 1024, 1.5f, 50.0f, 1.5f,
+    L"data/compressed/PAK/highway_skulllogo.pak.xen",
+    0x29765306,  // models/guitarists/skulllogo_1_highway.tex
+    nullptr,
+    nullptr,
+    0.6f,
+};
 
 // --- Downloadable content ---
 
@@ -245,9 +351,10 @@ inline constexpr bool kHasMicrophones = true;
 // --- Drums ---
 
 // A controller or the keyboard playing drums (launcher 3.19.1, the Instrument row): the SDK's gamepad_device_subtypes
-// gives it XInput's drum kit subtype, 8. The game plays a kit as Guitar Hero's five lanes, or as a Rock Band kit on
-// its own four-lane highway when the kit's capability flags have bit 0 (sub_8239D688 / sub_8239D890, the SDK's change
-// 87: "8:1"); the Drum kit row chooses. A real drum kit gets the row too.
+// gives it XInput's drum kit subtype, 8. The game plays a kit as a Rock Band kit on its own four-lane highway unless it
+// holds L3 at its first read (a Guitar Hero kit's sign); src/drums.cpp makes every kit five lanes unless its capability
+// flags have bit 0 (sub_8239D688 / sub_8239D890, the SDK's change 87: "8:1"), so the Drum kit row chooses. A real drum
+// kit gets the row too.
 inline constexpr bool kHasDrums = true;
 // The microphone's gain (usb_microphone_1_gain) until the player changes it, and the Microphone's Reset: src/startup.cpp's.
 inline constexpr int kMicrophoneGainDefault = -12;
@@ -276,6 +383,11 @@ struct GameTexts {
   std::array<const char*, kToggles.size() * 2> toggles;
   // kToggles' help, the Settings tab's panel for the row in focus; null: the hint.
   std::array<const char*, kToggles.size()> toggle_help{};
+  // kChoices' rows (launcher 3.29): a title and a hint each, their help (null: the hint) and their values' names (null
+  // or missing: the value and the row's suffix).
+  std::array<const char*, kChoices.size() * 2> choices{};
+  std::array<const char*, kChoices.size()> choice_help{};
+  std::array<std::array<const char*, 2>, kChoices.size()> choice_values{};
   // The first run's last screen (the game installed), in the game's spirit; null: the launcher's own.
   const char* done_title = nullptr;
   const char* done_text = nullptr;
