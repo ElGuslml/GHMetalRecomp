@@ -70,6 +70,14 @@ targets). `ghmetallica_frame_rate_fix` (on) covers:
   60 FPS it ran faster than real time (2.67 times at 160). Above 60 Hz it is stepped by the frame's own time (hook
   `0x823B77E4`, `GHMetallicaPhysicsStepHook`), as GH Aerosmith's fix for its hair and cables. Nothing seen depended on
   it here yet.
+- **Star Power by Select** (2026-11-27, GH Warriors of Rock's finding; local_docs/56): the script
+  `check_for_star_power` reads Select as the one-frame pressed bit through `check_for_star_power_CFunc`
+  (`sub_8219BD68`) once a game frame, so above 60 FPS a press often fell in a frame it skipped (about half at 120 in
+  GH Warriors of Rock). It is given the presses of the frames it skipped, as the calibrations' `ControllerMake`
+  (hooks at its entry and its three exits). The log says `[frame rate] star power: a Back press ...` when it helped;
+- **the music's start** (2026-11-27): `begin_song_after_intro` (`0x647F97EE`) waits a game frame per pass until the
+  song's clock reaches the music's start, then unpauses the music; held to 60 passes a second it started up to
+  16.7 ms late. It runs every frame now, as the frets' fall.
 
 ## Turning it off
 

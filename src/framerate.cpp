@@ -132,6 +132,10 @@ constexpr uint32_t kBandRenderScript = 0x827BA6B0;
 // hit. Held to 60 passes a second the frets fell back in 266 ms at 160 FPS (measured in GH5), 100 ms every frame, as
 // at 60.
 constexpr uint32_t kButtonCheckerScript = 0x716BADDC;
+// begin_song_after_intro (start_gem_scroller's): waits a game frame per pass until the song's clock reaches the music's
+// start, then unpauses the music (SongUnPause). Held to 60 passes a second the music started up to 16.7 ms after its
+// time above 60 FPS; every frame, within a frame of it (GH Warriors of Rock's src/framerate.cpp, local_docs/56).
+constexpr uint32_t kSongAfterIntroScript = 0x647F97EE;
 
 uint32_t WaitingScript(uint32_t wait) {
   auto* kernel = rex::system::kernel_state();
@@ -156,10 +160,11 @@ void GHMetallicaFrameWaitSetHook(PPCRegister& r3, PPCRegister& r4) {
   // each pass, or GetFrameLength's in a band: held to 60 passes a second it drained 60 frames' time a second, and at
   // 160 FPS star power lasted 160 / 60 times as long (Gustavo). It is the only script of the game's 7822 that waits in
   // game frames and reads either.
-  // The band's strings and the frets' fall run every frame too (kBandRenderScript, kButtonCheckerScript).
-  // The waiting script's name is at +48 of its wait (+216 of the script).
+  // The band's strings, the frets' fall and the music's start run every frame too (kBandRenderScript,
+  // kButtonCheckerScript, kSongAfterIntroScript). The waiting script's name is at +48 of its wait (+216 of the script).
   const uint32_t script = WaitingScript(r3.u32);
-  if (script == kStarPowerDrainScript || script == kBandRenderScript || script == kButtonCheckerScript) {
+  if (script == kStarPowerDrainScript || script == kBandRenderScript || script == kButtonCheckerScript ||
+      script == kSongAfterIntroScript) {
     std::lock_guard lock(g_frame_waits_mutex);
     g_frame_waits.erase(r3.u32);
     return;
@@ -207,7 +212,11 @@ void GHMetallicaFrameWaitCountHook(PPCRegister& r3, PPCRegister& r11) {
 // calibration's script polled every 2 or 3 frames and 3 of 7 strums fell in frames between, 7 of 7 seen with this; the
 // audio calibration polls the same way). Each script is given the presses of the updates since its previous run that
 // it did not see, once, from the last 60th of a second and a frame: they are added to the state's pressed bits while
-// its ControllerMake runs, then the bits are put back.
+// its ControllerMake runs, then the bits are put back. check_for_star_power (guitar_input.qb, a pass a game frame)
+// reads Select (Star Power) the same way, through its script function check_for_star_power_CFunc (sub_8219BD68; its
+// sub_823B6908 reads bit 0x100 of the same +52): at 120 FPS about half of the Select presses fell in frames it skipped
+// and Star Power needed several (GH Warriors of Rock's finding, its 1eb927b; the same code here, local_docs/56), so it
+// is given them too, with a record of its own.
 namespace {
 
 // Enough for the updates between two runs of a script held to 60 a second at up to 1000 frames a second (16); with
@@ -236,6 +245,8 @@ InputUpdates g_input[4];
 std::unordered_map<uint64_t, ScriptPolls> g_script_polls;  // by script << 32 | state
 thread_local PatchedState g_patched[4];
 thread_local int g_patched_count = 0;
+thread_local PatchedState g_star_patched[4];
+thread_local int g_star_patched_count = 0;
 
 uint8_t* GuestBase() {
   auto* kernel = rex::system::kernel_state();
@@ -273,12 +284,16 @@ void GHMetallicaInputUpdateHook(PPCRegister& r30, PPCRegister& r9) {
   }
 }
 
-// [[midasm_hook]] at the entry of sub_823B6D50 (ControllerMake): r4 = the script.
-void GHMetallicaButtonPollHook(PPCRegister& r4) {
-  g_patched_count = 0;
+namespace {
+
+// A script polling the pressed bits (r4 at its script function's entry) is given the presses of the updates since its
+// previous run that it did not see: they are added to the states' bits at +52 and recorded in patched. Returns the bits
+// given.
+uint32_t GiveSkippedPresses(uint32_t script, PatchedState* patched, int& count) {
+  count = 0;
   uint8_t* base = GuestBase();
   if (!HighRate() || !base) {
-    return;
+    return 0;
   }
   const auto now = std::chrono::steady_clock::now();
   const auto window = std::chrono::duration<double>(1.0 / 60.0 + FrameSeconds());
@@ -286,11 +301,12 @@ void GHMetallicaButtonPollHook(PPCRegister& r4) {
   if (g_script_polls.size() > 256) {
     std::erase_if(g_script_polls, [&](const auto& entry) { return now - entry.second.last > std::chrono::seconds(1); });
   }
+  uint32_t given = 0;
   for (const InputUpdates& input : g_input) {
     if (input.state == 0) {
       continue;
     }
-    ScriptPolls& polls = g_script_polls[uint64_t(r4.u32) << 32 | input.state];
+    ScriptPolls& polls = g_script_polls[uint64_t(script) << 32 | input.state];
     if (polls.last == std::chrono::steady_clock::time_point{} || now - polls.last > window * 4) {
       polls.run_seq = polls.prev_seq = input.seq;  // a script new to polling: only the current update
     } else if (polls.run_seq != input.seq) {
@@ -309,22 +325,45 @@ void GHMetallicaButtonPollHook(PPCRegister& r4) {
     const uint32_t original = LoadWord(base, input.state + 52);
     if (missed & ~original) {
       StoreWord(base, input.state + 52, original | missed);
-      g_patched[g_patched_count++] = {input.state, original | missed, original};
+      patched[count++] = {input.state, original | missed, original};
+      given |= missed & ~original;
     }
+  }
+  return given;
+}
+
+// At the script function's exit: the pressed bits recorded in patched put back.
+void TakeBackPresses(const PatchedState* patched, int& count) {
+  uint8_t* base = GuestBase();
+  for (int i = 0; i < count && base; ++i) {
+    if (LoadWord(base, patched[i].state + 52) == patched[i].written) {
+      StoreWord(base, patched[i].state + 52, patched[i].original);
+    }
+  }
+  count = 0;
+}
+
+}  // namespace
+
+// [[midasm_hook]] at the entry of sub_823B6D50 (ControllerMake): r4 = the script.
+void GHMetallicaButtonPollHook(PPCRegister& r4) { GiveSkippedPresses(r4.u32, g_patched, g_patched_count); }
+
+// [[midasm_hook]] 0x823B6E10 (sub_823B6D50's exit, every path): the pressed bits put back.
+void GHMetallicaButtonPollEndHook() { TakeBackPresses(g_patched, g_patched_count); }
+
+// [[midasm_hook]] at the entry of sub_8219BD68 (check_for_star_power_CFunc): r4 = the script. Its own record, so a
+// ControllerMake between its entry and its exit would not lose it.
+void GHMetallicaStarPowerPollHook(PPCRegister& r4) {
+  const uint32_t given = GiveSkippedPresses(r4.u32, g_star_patched, g_star_patched_count);
+  static std::atomic<int> logged{0};
+  if ((given & 0x100) && logged.fetch_add(1) < 20) {
+    REXLOG_INFO("[frame rate] star power: a Back press from a frame check_for_star_power skipped was given to it");
   }
 }
 
-// [[midasm_hook]] 0x823B6E10 (sub_823B6D50's exit, every path): the pressed bits put back.
-void GHMetallicaButtonPollEndHook() {
-  uint8_t* base = GuestBase();
-  for (int i = 0; i < g_patched_count && base; ++i) {
-    const PatchedState& patched = g_patched[i];
-    if (LoadWord(base, patched.state + 52) == patched.written) {
-      StoreWord(base, patched.state + 52, patched.original);
-    }
-  }
-  g_patched_count = 0;
-}
+// [[midasm_hook]] 0x8219C7C0, 0x8219C868 and 0x8219C9C8 (sub_8219BD68's three exits, addi r1,r1,1600): the pressed bits
+// put back.
+void GHMetallicaStarPowerPollEndHook() { TakeBackPresses(g_star_patched, g_star_patched_count); }
 
 // The whammy on a sustain (the note hold update sub_82148DA8 -> sub_82146590, run every frame for each player:
 // sub_82137F18 -> sub_8214AC00 -> sub_8214A748, 120 calls a second at 120 FPS): sub_82143530 (the whammy bar;
