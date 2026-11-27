@@ -54,6 +54,16 @@ farther from the center, so little with one centered highway (about 50 pixels at
 first batch. Checked on King Nothing's intro, one highway, A/B: without it the trail ended about 50 pixels right of the
 blue gem, with it under the gem.
 
+## The singer's wave (2026-11-27)
+
+Gustavo (and players of every Guitar Hero at 21:9): the vocal highway's wave, the singer's pitch line behind the ball
+(thicker and colored where the singing hits), ended left of the ball and its hits sat left of their notes, though the
+singing scored. `sub_821B5EC8` draws `vocalhighwaywaveprops` as `sub_821B69B0` draws the tap trail: its control points
+(pixels of the 1280x720 canvas) copied to 0x82A1DCE0, then 34 at a time to the vertex shader, and `currx`, the now
+line's x where the wave ends. Neither was narrowed. `GHMetallicaVocalWaveHook` (0x821B6754) narrows the points' x once,
+after the fades are measured and before the first batch, and `GHMetallicaVocalWaveEndHook` (0x821B66B0) narrows currx.
+Not seen yet: Gustavo's test with the bot singing.
+
 ## The red border while the band is failing (2026-11-13)
 
 Gustavo: when the band is about to fail a song, its red border showed as a frame around the middle 16:9 at 21:9, with

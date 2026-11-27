@@ -166,6 +166,15 @@ registers = ["r3"]
 address = 0x821B70DC   # lwz r11,13296(r20) in sub_821B69B0 (the tap notes' trail: its control points at r1 + 544)
 name = "GHMetallicaTapTrailHook"
 registers = ["r1"]
+# The vocal highway's wave (vocalhighwaywaveprops, sub_821B5EC8): its control points and currx narrowed as the tap trail's.
+[[midasm_hook]]
+address = 0x821B66B0   # b 0x821B66C0 in sub_821B5EC8 (only when the props have currx: f31 = currx)
+name = "GHMetallicaVocalWaveEndHook"
+registers = ["f31"]
+[[midasm_hook]]
+address = 0x821B6754   # lwz r11,13288(r18) in sub_821B5EC8 (before the batches: r28 = the copied points, 0x82A1DCE0)
+name = "GHMetallicaVocalWaveHook"
+registers = ["r28"]
 [[midasm_hook]]
 address = 0x821B3498   # bl EndVertices in sub_821B2ED8 (a sprite drawn as a grid of quads, the highway's board: r3 = device)
 name = "GHMetallicaMeshSpriteHook"
