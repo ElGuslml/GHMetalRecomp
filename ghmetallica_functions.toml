@@ -34,7 +34,7 @@ reserved_as_local = true
 skip_msr = true
 
 # A feature's or a fix's hooks in a file of their own (GH Warriors of Rock's layout).
-includes = ["hooks/draw_stamps.toml"]
+includes = ["hooks/gameplay.toml", "hooks/note_effects.toml", "hooks/mods.toml", "hooks/draw_stamps.toml"]
 
 [functions]
 # The functions that call setjmp keep their registers in the context (share_registers): the host longjmp returns

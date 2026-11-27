@@ -1,0 +1,38 @@
+# The launcher's Mods > Gameplay (src/gameplay.cpp): the infinite front-end and the sustain drop leniency, GH Warriors
+# of Rock's (its hooks/gameplay.toml), each site found again here and checked instruction by instruction against WoR's
+# (local_docs/56-wor-parity-plan.md). A hook at a branch target runs after its label: on every way in.
+
+# A player's input in each frame (sub_82137F18 = WoR's sub_82180BA0): the frets held at [r1+88], the strum at [r1+124],
+# the player in r26; the last frame's frets at +0xC0E8.
+[[midasm_hook]]
+address = 0x8213878C   # lis r11,0 (before the hammer candidate; reached from 0x821386D8 bne and 0x821386E4 blt)
+name = "GHMetallicaFrontEndHook"
+registers = ["r1", "r26"]
+[[midasm_hook]]
+address = 0x82138DC4   # fmadds f0,f28,f31,f30 (right after 0x82138DC0 li r31,0, where every hit goes)
+name = "GHMetallicaFrontEndHitHook"
+registers = ["r26"]
+[[midasm_hook]]
+address = 0x821381E8   # lis r11,0 (a note missed; the last hit at +0xC0D8 set to 0 after it)
+name = "GHMetallicaFrontEndMissHook"
+registers = ["r26"]
+[[midasm_hook]]
+address = 0x82139068   # lis r11,0 (an overstrum, its first copy; the last hit set to 0 at 0x8213907C)
+name = "GHMetallicaFrontEndOverstrumHook"
+registers = ["r26"]
+[[midasm_hook]]
+address = 0x821390B0   # lis r11,0 (an overstrum, its second copy; the last hit set to 0 at 0x821390C4)
+name = "GHMetallicaFrontEndOverstrumHook"
+registers = ["r26"]
+
+# A player's sustain in each frame (sub_82148DA8 = WoR's sub_8218ED00): the frets held in r11, broken strings off.
+[[midasm_hook]]
+address = 0x82148F58   # mr r25,r11 (r3 = broken_string_mask, r31 = the player)
+name = "GHMetallicaSustainHeldHook"
+registers = ["r11", "r3", "r31"]
+
+# A drum kit on five lanes unless marked four-lane (src/drums.cpp): sub_8239D890, the port's state in each frame.
+[[midasm_hook]]
+address = 0x8239DBE0   # cmpwi cr6,r10,11 (after lwz r10,8(r31): r10 = the port's type, r31 = the port)
+name = "GHMetallicaDrumKitLanesHook"
+registers = ["r10", "r31"]

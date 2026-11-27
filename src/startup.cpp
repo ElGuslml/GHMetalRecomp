@@ -227,6 +227,40 @@ ghmetallica_debug_menu = false
 # The videos at the start (Activision, RedOctane, Neversoft, the game's intro) skipped, and the legal notice not waited
 # for once the game has loaded: the game starts at its title screen (src/intro.cpp). false = as on the console.
 ghmetallica_skip_intro = false
+# The launcher's Mods (src/mods.cpp, docs/mods.md), changes of the game's own script data when it starts. The note
+# highway's size with one player in percent (the launcher offers 80-120; from the strike line, the gems and sidebars
+# with it); its length in time in percent (100, 125, 150, 170: the notes seen that much earlier, the console's highway
+# continued in its own perspective, at the same speed at the strike line, for every player); its perspective in percent
+# of the console's (25-150: flatter or steeper), and with ghmetallica_highway_keep_speed the notes at the console's
+# speed at the strike line whatever the perspective; its look, "original" or "dark" (the community's black highway);
+# its opacity in percent (below 100 the venue shows through it). 100, 100, 100, false, "original" and 100 = as on the
+# console.
+ghmetallica_highway_scale = 100
+ghmetallica_highway_length = 100
+ghmetallica_highway_perspective = 100
+ghmetallica_highway_keep_speed = false
+ghmetallica_highway_style = "original"
+ghmetallica_highway_opacity = 100
+# The whammy bar's bend of a held sustain (true, as on the console; false keeps the pitch, the bar still wobbles the
+# note and fills Star Power), and how much of your instrument's track stays on a miss or a strum without a note, in
+# percent (0, as on the console: muted until the next hit; 100 = never muted; guitar and bass). src/mods.cpp.
+ghmetallica_whammy_sound = true
+ghmetallica_miss_lower = true
+ghmetallica_miss_volume = 0
+# The flames and sparks on the strike line (src/note_effects.cpp): the burst when you hit a note, its blue one while
+# your Star Power is on, a held sustain's sparks, and the wave of an open note or a kick. false hides each. true = as on
+# the console.
+ghmetallica_fx_hit_burst = true
+ghmetallica_fx_star_power_burst = true
+ghmetallica_fx_sustain = true
+ghmetallica_fx_open_note = true
+# Sustain drop leniency in milliseconds (src/gameplay.cpp; the launcher offers 0-200 by 5): a sustained note's fret let
+# go is still held for that long, so letting go a moment early to reach the next note, or lifting a fret for an
+# instant, does not drop the sustain. 0 = as on the console.
+ghmetallica_sustain_leniency_ms = 0
+# Infinite front-end (src/gameplay.cpp): HOPOs and taps fretted before they reach the hit window count as they enter
+# it, as in Clone Hero and YARG; a miss or an overstrum clears it. false = as on the console.
+ghmetallica_infinite_front_end = false
 # The main menu's online item named "ONLINE" (the game's own PlayStation 3 text, in the game's language), as online
 # play here is through Steam (src/online_text.cpp). false = "Xbox LIVE", as on the console.
 ghmetallica_online_text = true
