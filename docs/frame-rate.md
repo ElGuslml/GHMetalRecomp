@@ -5,6 +5,12 @@ Launcher's frame rate row (offered up to the monitor's refresh rate). Checked: 1
 at the console's speed, 160 FPS in the menus; Gustavo's play test at 120 and 160: songs in sync and smooth, the boot's
 star and both calibrations as at 60, the whammy on star power sustains as at 60.
 
+**2026-11-27 (GH Warriors of Rock's rates, local_docs/56):** the row also offers 72, 75, 90 and 100 (for a PC that
+cannot hold 120 and a monitor they fit), and, experimental, 300, 360, 480 and Unlimited (1000 Hz, with V-Sync off).
+With V-Sync on, a rate above the display's runs at the display's (`src/options.cpp` logs it). The clamps go to 1000
+(`src/framerate.cpp`, `src/thread_waits.cpp`); the presses kept for scripts and the whammy's samples hold a 60th of a
+second at 1000 FPS (32 each).
+
 ## Symptom
 
 The game runs at 60 FPS, as on the console, also on a monitor that shows more.

@@ -31,7 +31,8 @@
 #include <unordered_map>
 
 REXCVAR_DEFINE_INT32(ghmetallica_frame_rate, 60, "GHMetallica",
-                     "Frame rate: 60 as on the console, or 120, 144, 160, 165 or 240: the emulated vertical blank runs "
+                     "Frame rate: 60 as on the console, or 72, 75, 90, 100, 120, 144, 160, 165 or 240, or with V-Sync "
+                     "off 300, 360, 480 or 1000 (experimental; the launcher's Unlimited): the emulated vertical blank runs "
                      "at that rate (video_mode_refresh_rate, set at startup) and the game presents on every one; its "
                      "clock is real time, so it keeps its speed");
 
@@ -59,8 +60,9 @@ double VblankRate() {
   const auto now = std::chrono::steady_clock::now();
   if (read == std::chrono::steady_clock::time_point{} || now - read > std::chrono::seconds(1)) {
     read = now;
-    rate = rex::cvar::Query<bool>("vsync") ? std::clamp(rex::cvar::Query<double>("video_mode_refresh_rate"), 24.0, 240.0)
-                                           : 1000.0;
+    rate = rex::cvar::Query<bool>("vsync")
+               ? std::clamp(rex::cvar::Query<double>("video_mode_refresh_rate"), 24.0, 1000.0)
+               : 1000.0;
   }
   return rate;
 }
@@ -208,7 +210,9 @@ void GHMetallicaFrameWaitCountHook(PPCRegister& r3, PPCRegister& r11) {
 // its ControllerMake runs, then the bits are put back.
 namespace {
 
-constexpr int kKeptUpdates = 8;
+// Enough for the updates between two runs of a script held to 60 a second at up to 1000 frames a second (16); with
+// 8, presses were lost above about 480 (GH Warriors of Rock's measurement).
+constexpr int kKeptUpdates = 32;
 
 struct InputUpdates {
   uint32_t state = 0;  // the input state's guest address
@@ -332,9 +336,12 @@ void GHMetallicaButtonPollEndHook() {
 // bar). The position is compared with the one from a 60th of a second before, and the 5 frames are 5 / 60 s.
 namespace {
 
+// A 60th of a second back at up to 1000 frames a second: 17 samples (8 reached it up to about 480).
+constexpr int kWhammySamples = 32;
+
 struct WhammySamples {
-  std::chrono::steady_clock::time_point when[8] = {};
-  float position[8] = {};
+  std::chrono::steady_clock::time_point when[kWhammySamples] = {};
+  float position[kWhammySamples] = {};
   int next = 0;
 };
 
@@ -351,8 +358,8 @@ void CompareWhammyOverSixtieth(int axis, uint32_t object, PPCRegister& position,
   const double frame = FrameSeconds();
   std::lock_guard lock(g_whammy_mutex);
   WhammySamples& samples = g_whammy[uint64_t(object) << 1 | uint64_t(axis)];
-  for (int i = 1; i <= 8; ++i) {
-    const int slot = (samples.next - i) & 7;
+  for (int i = 1; i <= kWhammySamples; ++i) {
+    const int slot = (samples.next - i) & (kWhammySamples - 1);
     const double age = std::chrono::duration<double>(now - samples.when[slot]).count();
     if (age >= 1.0 / 60.0 - 0.5 * frame) {
       if (age <= 1.0 / 60.0 + 1.5 * frame) {
@@ -363,7 +370,7 @@ void CompareWhammyOverSixtieth(int axis, uint32_t object, PPCRegister& position,
   }
   samples.when[samples.next] = now;
   samples.position[samples.next] = float(position.f64);
-  samples.next = (samples.next + 1) & 7;
+  samples.next = (samples.next + 1) & (kWhammySamples - 1);
 }
 
 int WhammyFrames(int frames) { return int(std::lround(frames * VblankRate() / 60.0)); }

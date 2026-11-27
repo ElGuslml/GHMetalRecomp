@@ -11,7 +11,7 @@ To build the project and work on it: [Building and developing](development.md).
 | [NativeXRenderer in Guitar Hero: Metallica](native-x-renderer-ghmetallica.md) | Working: draws the game as the Xenos path does, with SMAA and ultrawide, at about half the GPU time (off by default) |
 | [Game language](language.md) | Working: launcher language row (German, English, Spanish, French, Italian) |
 | [Quitting from the title screen and the main menu](quit-prompt.md) | Working: B asks whether to quit (A quits, B cancels) |
-| [Frame rates above 60](frame-rate.md) | Working, experimental: 120 to 240 FPS at the game's speed, the launcher's frame rate row |
+| [Frame rates above 60](frame-rate.md) | Working, experimental: 72 to 240 FPS at the game's speed, the launcher's frame rate row; 300 to Unlimited with V-Sync off (2026-11-27) |
 | [Ultrawide displays](ultrawide.md) | Working: the stage seen wider (Hor+), menus, HUD and note highway kept 16:9 in the center |
 | [A lower internal resolution looks soft](scaling.md) | Added, off by default: AMD FSR 1 or NVIDIA Image Scaling to the screen, and a sharpness row (NativeXRenderer) |
 | [Stutters the first time something is shown](compiling-shaders.md) | Fixed: a pipeline list ships with the game; the launcher compiles it for your graphics card at the first PLAY ("Compiling shaders"; NativeXRenderer) |
