@@ -126,6 +126,14 @@ native_x_renderer_window_present_mode = "mailbox"
 # view's width and height and enlarged onto it by depth (D184): in GH Warriors of Rock at 3440x1440, Ultra 1.36 ->
 # 0.41 ms of the GPU a frame. "full" = at the view's resolution.
 native_x_renderer_ao_resolution = "half"
+# The ambient occlusion's denoise (NativeXRenderer D187, Rock Band 2's settings): without DLSS or FSR 3.1 (not offered
+# here) its noise is not accumulated away, so four edge-aware passes instead of two, each blurring more (the pixel's own
+# weight 0.5 instead of XeGTAO's 1.2): in Rock Band 2 the grain on the characters' skin gone in a song (Gustavo,
+# 3440x1440, 2026-11-27). Above 60 FPS src/options.cpp also has the noise change every frame.
+native_x_renderer_ao_denoise = 4
+native_x_renderer_ao_denoise_blur = 0.5
+# The ambient occlusion's strength: 1.5 (an exponent on its multiplier; 1 as computed), Gustavo's choice in Rock Band 2.
+native_x_renderer_ao_strength = 1.5
 # Images that replace the game's textures (NativeXRenderer's D176): a folder next to the executable, each image named
 # by the texture's hash (16 hexadecimal digits, then anything; .png, .jpg or .jpeg; subfolders too).
 # native_x_renderer_texture_log = true logs every texture's hash as it loads; native_x_renderer_texture_dump = true

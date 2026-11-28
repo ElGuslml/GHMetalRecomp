@@ -168,6 +168,11 @@ void LoadLauncherOptions(const std::filesystem::path& options_path,
 #endif
     if (frame_rate > 60) {
       rex::cvar::SetFlagByName("video_mode_refresh_rate", std::to_string(rate));
+      // NativeXRenderer's ambient occlusion (the launcher's Graphics row): without a temporal upscaler its noise is the
+      // same in every frame; changed every frame (its D187) the eye averages the grain away at a high frame rate
+      // (Gustavo at 160 in Rock Band 2, 2026-11-27), where at 60 it could shimmer. Above 60 only; at 60
+      // ghmetallica.toml's value counts.
+      rex::cvar::SetFlagByName("native_x_renderer_ao_noise_moves", "true");
     }
   }
 

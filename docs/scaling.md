@@ -9,6 +9,21 @@ image (D175). Settings > Graphics also gains Ambient occlusion (NativeXRenderer'
 D184; its radius 0.5 in the profile) and Texture detail (D179). FSR 3.1 and DLSS stay out of the launcher
 (`kOffersTemporalUpscalers = false`). Not seen on screen yet.
 
+**Ambient occlusion without grain (2026-11-27, NativeXRenderer D187, Rock Band 2's settings):** without DLSS or FSR 3.1
+XeGTAO's noise is the same in every frame and only its spatial denoise removes it; two passes left grain on smooth
+surfaces in Rock Band 2. `src/startup.cpp`: four denoise passes (`native_x_renderer_ao_denoise = 4`), each blurring more
+(`native_x_renderer_ao_denoise_blur = 0.5`, XeGTAO's 1.2), the strength 1.5 (`native_x_renderer_ao_strength`); above 60
+FPS `src/options.cpp` has the noise change every frame (`native_x_renderer_ao_noise_moves`), which the eye averages away.
+**Off:** `native_x_renderer_ao_denoise = 0`, `native_x_renderer_ao_denoise_blur = 1.2`, `native_x_renderer_ao_strength =
+1`. Not seen in this game yet.
+
+**Light beams and haze not darkened (2026-11-27, NativeXRenderer D188, on):** the ambient occlusion is computed at the 3D
+view's end, after the stage's light beams and haze, which write no depth: the occlusion of what is behind them
+darkened the light itself (in GH Van Halen the crowd's silhouettes printed on a yellow beam, the band darkened under
+the haze). NativeXRenderer now copies the view before each run of translucent draws and darkens only each surface's
+own share of the light. Gustavo checked it in GH Van Halen's songs (2-3 copies a frame, no FPS change).
+**Off:** `native_x_renderer_ao_spare_translucent = false`.
+
 ## Symptom
 
 With an internal resolution below the screen's (the launcher's Settings > Video > Internal resolution, for a slower
