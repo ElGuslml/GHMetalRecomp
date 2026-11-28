@@ -11,13 +11,23 @@
 // _vignette1 16, _inkblot1 32), and sets each effect's constants by the same bits. The hook takes the bits of the
 // effects turned off out of that mask: the composite is then the variant without them. The passes that feed them
 // (the bloom's and the depth of field's blurred copies) still run; their result is not used.
+//
+// The color pass is the only one that reads the finished scene: before it the game copies the scene into a texture
+// (Resolve, inside the color bit's branch), the copy NativeXRenderer takes as the 3D view's end (its ambient occlusion,
+// antialiasing and reduced 3D scene are applied there). With the color pass turned off here while the game has it on,
+// the copy is still made, not bound for the composite and without the color pass's constants: the image is the same
+// as without it, and the ambient occlusion and the reduced scene still apply (the antialiasing works on the copy,
+// which the composite without the color pass does not read).
 
 #include <rex/cvar.h>
 #include <rex/logging.h>
 #include <rex/ppc/context.h>
+#include <rex/system/kernel_state.h>
+#include <rex/system/xmemory.h>
 
 #include <atomic>
 #include <cstdint>
+#include <cstring>
 
 REXCVAR_DEFINE_BOOL(ghmetallica_fx_bloom, true, "GHMetallica",
                     "Screen effects: the bloom, the glow around lights and bright surfaces; false = off");
@@ -33,6 +43,10 @@ REXCVAR_DEFINE_BOOL(ghmetallica_fx_color, true, "GHMetallica",
 REXCVAR_DEFINE_BOOL(ghmetallica_fx_vignette, true, "GHMetallica",
                     "Screen effects: the vignette, the corners darkened where a venue or a moment turns it on; "
                     "false = off");
+REXCVAR_DEFINE_BOOL(ghmetallica_fx_scene_copy, true, "GHMetallica",
+                    "Screen effects: with the color correction off, the game's copy of the finished scene is still made "
+                    "(not used by the image): NativeXRenderer's ambient occlusion and reduced 3D scene apply at it; "
+                    "false = no copy, as before");
 REXCVAR_DEFINE_BOOL(ghmetallica_fx_ink, true, "GHMetallica",
                     "Screen effects: the ink blotches a song adds over the image; false = off");
 
@@ -44,6 +58,18 @@ constexpr uint32_t kGrain = 4;
 constexpr uint32_t kColor = 8;
 constexpr uint32_t kVignette = 16;
 constexpr uint32_t kInk = 32;
+
+// The color pass turned off in this frame's composite while the game had it on (set by the mask hook).
+bool g_color_kept_out = false;
+
+uint32_t Load32(uint32_t address) {
+  auto* kernel = rex::system::kernel_state();
+  const uint8_t* base = kernel && kernel->memory() ? kernel->memory()->virtual_membase() : nullptr;
+  if (!base) return 0;
+  uint32_t value;
+  std::memcpy(&value, base + address, 4);
+  return __builtin_bswap32(value);
+}
 
 uint32_t EffectsOff() {
   uint32_t off = 0;
@@ -66,6 +92,7 @@ uint32_t EffectsOff() {
 // the effects the composite applies; the shader variant (table[mask]) and each effect's constants follow from it.
 void GHMetallicaScreenFxMaskHook(PPCRegister& r31) {
   const uint32_t off = EffectsOff();
+  g_color_kept_out = (r31.u32 & kColor) && (off & kColor);
   if (!off) {
     return;
   }
@@ -74,4 +101,29 @@ void GHMetallicaScreenFxMaskHook(PPCRegister& r31) {
     REXLOG_INFO("[screen fx] effects turned off: mask 0x{:02X} (ghmetallica_fx_*)", off);
   }
   r31.u32 &= ~off;
+}
+
+// [[midasm_hook]] 0x8251EFF4 (sub_8251EC80: the color bit's branch, "beq 0x8251F0A4" when it is off),
+// after f31 is loaded (the copy's and the composite's): with the color pass turned off here while the game had it on,
+// and the game's color object there ([r25+36], the game's own condition for the copy), on to the copy's setup
+// (0x8251F01C), past the color pass's constants.
+bool GHMetallicaSceneCopyHook(PPCRegister& r25) {
+  if (!g_color_kept_out || !REXCVAR_GET(ghmetallica_fx_scene_copy)) {
+    return false;
+  }
+  if (!Load32(r25.u32 + 36)) {
+    return false;
+  }
+  static std::atomic<bool> logged{false};
+  if (!logged.exchange(true)) {
+    REXLOG_INFO("[screen fx] the color correction off: the game's copy of the finished scene still made ("
+                "ghmetallica_fx_scene_copy)");
+  }
+  return true;
+}
+
+// [[midasm_hook]] 0x8251F04C (after that copy's Resolve): the copy reached through the hook above is not bound for the
+// composite (the color pass's input): on to it (0x8251F0A4).
+bool GHMetallicaSceneCopyBindHook() {
+  return g_color_kept_out;
 }
