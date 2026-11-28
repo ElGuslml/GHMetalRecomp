@@ -2,6 +2,12 @@
 
 **Status: added (2026-11-03), off by default (the bilinear stretch, as before). NativeXRenderer only.**
 
+![The main menu at 3440x1440: native, a plain stretch from 720 lines, AMD FSR 1 and NVIDIA NIS](images/upscaling-comparison.png)
+
+*The main menu on a 3440x1440 screen, at its own pixels: drawn at the screen's 1440 lines, then from the console's 720
+lines with a plain stretch, with AMD FSR 1 and with NVIDIA NIS. Measured on an RTX 4070 Ti, the text came out about
+twice as sharp as with the plain stretch, for 0.14 ms (FSR 1) or 0.20 ms (NIS) of the graphics card's time a frame.*
+
 **2026-11-27 (GH Warriors of Rock's rows, local_docs/56):** resolutions below the game's 720 lines (540, 480, 360;
 FSR 1's and NIS's Quality below 720 too) and "Lower resolution for": the 3D scene only (the stage and the band, enlarged
 at the profile's upscale point; the highway and the HUD at the screen's resolution; NativeXRenderer D174) or the whole
